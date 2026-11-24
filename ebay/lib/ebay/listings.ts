@@ -15,6 +15,8 @@ export interface EbayListing {
   endTime: string
   timeLeft: string
   status: 'active' | 'unsold'
+  relisted?: boolean       // ended listing that has since been relisted (by eBay or the seller)
+  relistParentId?: string  // set on a listing that is a relist of an earlier one
 }
 
 export interface SoldItem {
@@ -111,6 +113,8 @@ export async function getActiveListings(env: EbayEnv): Promise<EbayListing[]> {
       endTime: String(item.ListingDetails?.EndTime ?? ''),
       timeLeft: String(item.TimeLeft ?? ''),
       status,
+      relisted: item.Relisted === true || item.Relisted === 'true',
+      relistParentId: item.RelistParentID ? String(item.RelistParentID) : undefined,
     }
   }
 
@@ -125,17 +129,12 @@ export async function getActiveListings(env: EbayEnv): Promise<EbayListing[]> {
     ? (Array.isArray(unsoldItems) ? unsoldItems : [unsoldItems]).map(i => mapItem(i, 'unsold'))
     : []
 
-  // Relisting creates a new item ID each time, so an item relisted repeatedly
-  // shows up once per ended auction. Keep only the most recent ended listing per
-  // title, and drop any title that is currently active again.
-  const activeTitles = new Set(active.map(l => l.title))
-  const latestUnsold = new Map<string, EbayListing>()
-  for (const l of allUnsold) {
-    if (activeTitles.has(l.title)) continue
-    const prev = latestUnsold.get(l.title)
-    if (!prev || l.endTime > prev.endTime) latestUnsold.set(l.title, l)
-  }
-  const unsold = [...latestUnsold.values()]
+  // Each relist creates a new item ID, and the ended copy stays in UnsoldList.
+  // eBay flags those ended copies with Relisted=true (GetMyeBaySelling does not
+  // return ListingDetails.RelistedItemID), so drop them and keep only the ones
+  // still waiting to be relisted.
+  const relistParents = new Set(active.map(l => l.relistParentId).filter(Boolean))
+  const unsold = allUnsold.filter(l => !l.relisted && !relistParents.has(l.itemId))
 
   return [...active, ...unsold]
 }

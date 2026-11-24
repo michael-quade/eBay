@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import ListingCard from '@/components/ListingCard'
 import SoldItemCard from '@/components/SoldItemCard'
+import RelistAllPanel, { type RelistAllResult } from '@/components/RelistAllPanel'
 import type { EbayListing, SoldItem } from '@/lib/ebay/listings'
 import type { EbayEnv } from '@/lib/env'
 
@@ -31,6 +32,8 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [lastFetched, setLastFetched] = useState<Date | null>(null)
+  const [showRelistAll, setShowRelistAll] = useState(false)
+  const [relistAllResult, setRelistAllResult] = useState<RelistAllResult | null>(null)
 
   useEffect(() => {
     setRelistedIds(getStoredSet(RELISTED_KEY))
@@ -141,6 +144,26 @@ export default function Dashboard() {
         </div>
       )}
 
+      {relistAllResult && (
+        <div className={`rounded-xl border p-3 text-sm ${
+          relistAllResult.failed.length ? 'bg-amber-50 border-amber-200' : 'bg-green-50 border-green-200'
+        }`}>
+          <div className="flex items-start justify-between gap-2">
+            <p className="font-medium text-gray-900">
+              Relisted {relistAllResult.succeeded.length} of {relistAllResult.succeeded.length + relistAllResult.failed.length} items
+            </p>
+            <button onClick={() => setRelistAllResult(null)} className="text-gray-400 hover:text-gray-700 text-xs">Dismiss</button>
+          </div>
+          {relistAllResult.failed.length > 0 && (
+            <ul className="mt-1 space-y-0.5 text-xs text-red-700">
+              {relistAllResult.failed.map(f => (
+                <li key={f.itemId}><span className="font-medium">{f.title}:</span> {f.error}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
       {/* Empty state */}
       {!loading && !error && activeListings.length === 0 && unsoldListings.length === 0 && soldItems.length === 0 && (
         <div className="text-center py-20 text-gray-400">
@@ -201,7 +224,28 @@ export default function Dashboard() {
             <span className="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 font-medium">
               {unsoldListings.length}
             </span>
+            {unsoldListings.length > 1 && !showRelistAll && (
+              <button
+                onClick={() => { setShowRelistAll(true); setRelistAllResult(null) }}
+                className="ml-auto px-3 py-1 text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
+              >
+                Relist all
+              </button>
+            )}
           </div>
+          {showRelistAll && (
+            <RelistAllPanel
+              listings={unsoldListings}
+              env={env}
+              onItemRelisted={handleRelisted}
+              onCancel={() => setShowRelistAll(false)}
+              onFinished={result => {
+                setShowRelistAll(false)
+                setRelistAllResult(result)
+                if (result.succeeded.length) fetchListings(env)
+              }}
+            />
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {unsoldListings.map(l => (
               <ListingCard key={l.itemId} listing={l} env={env} onRelisted={oldId => handleRelisted(oldId)} onDismiss={handleRelisted} />
