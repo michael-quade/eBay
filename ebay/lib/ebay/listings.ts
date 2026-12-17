@@ -121,9 +121,21 @@ export async function getActiveListings(env: EbayEnv): Promise<EbayListing[]> {
     ? (Array.isArray(activeItems) ? activeItems : [activeItems]).map(i => mapItem(i, 'active'))
     : []
 
-  const unsold = unsoldItems
+  const allUnsold = unsoldItems
     ? (Array.isArray(unsoldItems) ? unsoldItems : [unsoldItems]).map(i => mapItem(i, 'unsold'))
     : []
+
+  // Relisting creates a new item ID each time, so an item relisted repeatedly
+  // shows up once per ended auction. Keep only the most recent ended listing per
+  // title, and drop any title that is currently active again.
+  const activeTitles = new Set(active.map(l => l.title))
+  const latestUnsold = new Map<string, EbayListing>()
+  for (const l of allUnsold) {
+    if (activeTitles.has(l.title)) continue
+    const prev = latestUnsold.get(l.title)
+    if (!prev || l.endTime > prev.endTime) latestUnsold.set(l.title, l)
+  }
+  const unsold = [...latestUnsold.values()]
 
   return [...active, ...unsold]
 }
