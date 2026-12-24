@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { XMLParser } from 'fast-xml-parser'
 import { getCredentials, type EbayEnv } from '@/lib/env'
+import { uploadImage } from '@/lib/ebay/media'
 
 const parser = new XMLParser({
   ignoreAttributes: false,
@@ -25,6 +26,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'File exceeds 7 MB limit' }, { status: 400 })
   }
 
+  if (env === 'production') {
+    try {
+      return NextResponse.json({ url: await uploadImage(file) })
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'eBay upload failed'
+      return NextResponse.json({ error: message }, { status: 502 })
+    }
+  }
+
+  // Sandbox still accepts the legacy Trading API upload
   const creds = getCredentials(env)
 
   if (!creds.token) {
@@ -72,7 +83,10 @@ export async function POST(request: NextRequest) {
 
   const url = res?.SiteHostedPictureDetails?.FullURL as string | undefined
   if (!url) {
-    return NextResponse.json({ error: 'No URL returned by eBay' }, { status: 502 })
+    return NextResponse.json(
+      { error: `No URL returned by eBay (HTTP ${response.status}): ${text.slice(0, 200)}` },
+      { status: 502 }
+    )
   }
 
   return NextResponse.json({ url })
