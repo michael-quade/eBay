@@ -31,6 +31,7 @@ export default function Dashboard() {
   const [sandboxDismissedIds, setSandboxDismissedIds] = useState<Set<string>>(new Set())
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [viewsError, setViewsError] = useState('')
   const [lastFetched, setLastFetched] = useState<Date | null>(null)
   const [showRelistAll, setShowRelistAll] = useState(false)
   const [relistAllResult, setRelistAllResult] = useState<RelistAllResult | null>(null)
@@ -58,12 +59,14 @@ export default function Dashboard() {
   const fetchListings = useCallback(async (e: EbayEnv) => {
     setLoading(true)
     setError('')
+    setViewsError('')
     try {
       const res = await fetch(`/api/listings?env=${e}`)
       const data = await res.json()
       if (!res.ok || data.error) throw new Error(data.error ?? 'Request failed')
       setListings(data.listings ?? [])
       setSoldItems(data.soldItems ?? [])
+      setViewsError(data.viewsError ?? '')
       setLastFetched(new Date())
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to load listings')
@@ -141,6 +144,12 @@ export default function Dashboard() {
       {error && (
         <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
           {error}
+        </div>
+      )}
+
+      {viewsError && (
+        <div className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 text-sm text-amber-800">
+          View counts unavailable: {viewsError}
         </div>
       )}
 

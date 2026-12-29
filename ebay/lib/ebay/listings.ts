@@ -8,7 +8,7 @@ export interface EbayListing {
   currency: string
   bidCount: number
   watchCount: number
-  hitCount: number
+  viewCount: number | null // last 90 days, filled in from the Analytics API; null when unknown
   listingType: string
   galleryUrl?: string
   viewItemUrl: string
@@ -106,7 +106,7 @@ export async function getActiveListings(env: EbayEnv): Promise<EbayListing[]> {
       currency: item.SellingStatus?.CurrentPrice?.['@_currencyID'] ?? 'USD',
       bidCount: Number(item.SellingStatus?.BidCount ?? 0),
       watchCount: Number(item.WatchCount ?? 0),
-      hitCount: Number(item.HitCount ?? 0),
+      viewCount: null,
       listingType: String(item.ListingType ?? ''),
       galleryUrl: item.PictureDetails?.GalleryURL as string | undefined,
       viewItemUrl: String(item.ListingDetails?.ViewItemURL ?? ''),

@@ -220,8 +220,8 @@ export default function ListingCard({
             <span className="font-medium">{listing.watchCount}</span>
           </div>
           <div>
-            <span className="text-gray-400">Views </span>
-            <span className="font-medium">{listing.hitCount.toLocaleString()}</span>
+            <span className="text-gray-400" title="Last 90 days, as reported by eBay">Views </span>
+            <span className="font-medium">{listing.viewCount?.toLocaleString() ?? '—'}</span>
           </div>
           <div className="col-span-2">
             <span className="text-gray-400">{isUnsold ? 'Ended ' : 'Ends '}</span>

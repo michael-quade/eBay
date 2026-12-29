@@ -1,11 +1,14 @@
-// One-time authorization for production photo uploads (eBay Media API).
+// One-time authorization for production photo uploads (Media API) and view counts (Analytics API).
 // Run from the project root: node scripts/ebay-auth.mjs
 import { readFileSync, writeFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { createInterface } from 'node:readline/promises'
 
 const ENV_FILE = '.env.local'
-const SCOPE = 'https://api.ebay.com/oauth/api_scope/sell.inventory'
+const SCOPE = [
+  'https://api.ebay.com/oauth/api_scope/sell.inventory',
+  'https://api.ebay.com/oauth/api_scope/sell.analytics.readonly',
+].join(' ')
 process.loadEnvFile(ENV_FILE)
 
 const { EBAY_PROD_CLIENT_ID: clientId, EBAY_PROD_CLIENT_SECRET: clientSecret, EBAY_PROD_RUNAME: ruName } = process.env
@@ -48,4 +51,4 @@ if (!data.refresh_token) {
 const kept = readFileSync(ENV_FILE, 'utf8').split('\n').filter(l => !l.startsWith('EBAY_PROD_REFRESH_TOKEN='))
 // Quoted because eBay tokens contain "#", which starts a comment in env files
 writeFileSync(ENV_FILE, `${kept.join('\n').trimEnd()}\nEBAY_PROD_REFRESH_TOKEN="${data.refresh_token}"\n`)
-console.log(`\nSaved to ${ENV_FILE}. Restart the app, then publish again.`)
+console.log(`\nSaved to ${ENV_FILE}. Restart the app, then refresh the dashboard.`)
